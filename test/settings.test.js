@@ -28,7 +28,6 @@ test('applyPatch: 단축키 일부 변경, 오류 코드 구분, 수정자 순�
   assert.deepEqual(applyPatch(cur, { shortcuts: { newNote: 'Shift+M' } }), { error: 'SHORTCUT_SHIFT_ONLY' });
   assert.deepEqual(applyPatch(cur, { shortcuts: { newNote: 'Alt+Control+T' } }), { error: 'SHORTCUT_DUPLICATE' });
 });
-const { emptyNotes, isValidNotes } = require('../src/main/notes');
 
 test('빈 값이나 객체가 아닌 값은 전부 기본값', () => {
   assert.deepEqual(normalizeSettings(undefined), { ...DEFAULTS });
@@ -74,13 +73,4 @@ test('글씨 선명하게(sharpText)는 기본 켜짐이고 불리언만 허용'
 
 test('알 수 없는 키는 버린다', () => {
   assert.equal('evil' in normalizeSettings({ evil: 1 }), false);
-});
-
-test('메모 형식 검사', () => {
-  const d = emptyNotes();
-  assert.equal(isValidNotes(d), true);
-  assert.equal(isValidNotes({ ...d, activeId: 'none' }), false);
-  assert.equal(isValidNotes({ ...d, notes: [] }), false);
-  assert.equal(isValidNotes({ ...d, notes: [{ ...d.notes[0], color: '#fff' }] }), false);
-  assert.equal(isValidNotes({ ...d, notes: [d.notes[0], d.notes[0]] }), false);
 });

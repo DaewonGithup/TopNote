@@ -3,19 +3,24 @@ const $ = (id) => document.getElementById(id);
 const tabsEl = $('tabs');
 const editor = $('editor');
 const menu = $('menu');
+const listPanel = $('list');
+const listEl = $('list-items');
 
 const SAVE_DELAY_MS = 500;
 const UNDO_MS = 5000;
 const NOTICE_MS = 6000;
+const TITLE_MAX = 50;
 const COLORS = {
   yellow: '#f5c542', orange: '#f08c3a', red: '#e5484d', pink: '#e66fb0',
   purple: '#9b6bdf', blue: '#4c8dff', green: '#3fb56b', gray: '#8b8d94',
 };
 
-let data;          // { version, activeId, notes: [{ id, content, color, updatedAt }] }
+// { version: 2, activeId, tabs: [id], notes: [{ id, title, content, color, updatedAt }] }
+// notes는 메모 목록 전체, tabs는 탭으로 열려 있는 메모와 그 순서다.
+let data;
 let settings;
 let saveTimer = null;
-let pendingDelete = null; // { note, index, timer }
+let pendingDelete = null; // { note, index, tabIndex, timer }
 
 // ---------- 저장 ----------
 function scheduleSave() {
@@ -30,61 +35,111 @@ function flush() {
 }
 
 // ---------- 메모 ----------
-const activeNote = () => data.notes.find((n) => n.id === data.activeId);
-const indexOf = (id) => data.notes.findIndex((n) => n.id === id);
+const noteById = (id) => data.notes.find((n) => n.id === id);
+const activeNote = () => noteById(data.activeId);
 const touch = (note) => { note.updatedAt = new Date().toISOString(); };
+const titleOf = (note) => note.title || '새 메모';
+// 목록에 보일 내용 미리보기: 제목과 같은 줄(v1에서 옮겨 온 메모)은 건너뛴다.
+const previewOf = (note) => note.content.split('\n').map((s) => s.trim()).find((l) => l && l !== note.title) ?? '';
 
-function titleOf(note) {
-  const line = note.content.split('\n').map((s) => s.trim()).find(Boolean);
-  return line ? line.slice(0, 20) : '새 메모';
-}
-
-function render() {
-  tabsEl.replaceChildren(...data.notes.map((n) => {
+function renderTabs() {
+  tabsEl.replaceChildren(...data.tabs.map((id) => {
+    const n = noteById(id);
     const tab = document.createElement('button');
     tab.type = 'button';
     tab.className = 'tab';
     tab.setAttribute('role', 'tab');
-    tab.setAttribute('aria-selected', String(n.id === data.activeId));
+    tab.setAttribute('aria-selected', String(id === data.activeId));
     tab.draggable = true;
-    tab.dataset.id = n.id;
-    tab.textContent = titleOf(n);
-    tab.title = titleOf(n);
+    tab.dataset.id = id;
+    tab.textContent = tab.title = titleOf(n);
     tab.style.setProperty('--tab-color', COLORS[n.color]);
     return tab;
   }));
   tabsEl.querySelector('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest' });
 }
 
-function activate(id) {
+function renderList() {
+  if (listPanel.hidden) return;
+  $('list-count').textContent = String(data.notes.length);
+  listEl.replaceChildren(...data.notes.map((n) => {
+    const li = document.createElement('li');
+    li.dataset.id = n.id;
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'list-open';
+    open.style.setProperty('--tab-color', COLORS[n.color]);
+    if (data.tabs.includes(n.id)) open.classList.add('in-tab');
+    const title = document.createElement('span');
+    title.className = 'list-title';
+    title.textContent = titleOf(n);
+    const preview = document.createElement('span');
+    preview.className = 'list-preview';
+    preview.textContent = previewOf(n);
+    open.append(title, preview);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'list-delete';
+    del.title = '완전히 삭제';
+    del.setAttribute('aria-label', `${titleOf(n)} 완전히 삭제`);
+    del.textContent = '✕';
+    li.append(open, del);
+    return li;
+  }));
+}
+
+function render() {
+  renderTabs();
+  renderList();
+}
+
+// 목록에서 연 메모가 탭에 없으면 맨 뒤에 탭으로 연다.
+function activate(id, { focusEditor = true } = {}) {
+  if (!data.tabs.includes(id)) data.tabs.push(id);
   data.activeId = id;
   render();
   editor.value = activeNote().content;
-  editor.focus();
+  if (focusEditor) editor.focus();
   scheduleSave();
 }
 
 function newNote() {
-  const note = { id: crypto.randomUUID(), content: '', color: 'yellow', updatedAt: new Date().toISOString() };
+  closeList();
+  const note = { id: crypto.randomUUID(), title: '', content: '', color: 'yellow', updatedAt: new Date().toISOString() };
   data.notes.push(note);
-  activate(note.id);
+  activate(note.id, { focusEditor: false });
+  startRename(note.id, tabsEl.querySelector(`[data-id="${note.id}"]`)); // 새 메모는 바로 제목을 입력한다.
 }
 
+// 탭 닫기: 메모는 목록에 남는다. 마지막 탭은 닫지 않는다.
+function closeTab(id) {
+  if (data.tabs.length === 1) return;
+  const i = data.tabs.indexOf(id);
+  data.tabs.splice(i, 1);
+  if (data.activeId === id) data.activeId = data.tabs[Math.min(i, data.tabs.length - 1)];
+  activate(data.activeId);
+}
+
+// 완전히 삭제: 목록과 탭에서 모두 지운다. 5초 동안 되돌릴 수 있다. 메모가 하나뿐이면 지우지 않고 비운다.
 function deleteNote(id) {
-  if (data.notes.length === 1) { // 마지막 메모는 지우지 않고 내용만 비운다.
+  if (data.notes.length === 1) {
     const note = data.notes[0];
+    note.title = '';
     note.content = '';
     touch(note);
     activate(note.id);
     return;
   }
   finishPendingDelete();
-  const index = indexOf(id);
+  const index = data.notes.findIndex((n) => n.id === id);
   const [note] = data.notes.splice(index, 1);
-  if (data.activeId === id) data.activeId = data.notes[Math.min(index, data.notes.length - 1)].id;
-  pendingDelete = { note, index, timer: setTimeout(finishPendingDelete, UNDO_MS) };
+  const tabIndex = data.tabs.indexOf(id);
+  if (tabIndex >= 0) data.tabs.splice(tabIndex, 1);
+  if (data.tabs.length === 0) data.tabs.push(data.notes[0].id);
+  if (data.activeId === id) data.activeId = data.tabs[Math.min(Math.max(tabIndex, 0), data.tabs.length - 1)];
+  pendingDelete = { note, index, tabIndex, timer: setTimeout(finishPendingDelete, UNDO_MS) };
   showToast('메모를 삭제했습니다.', '되돌리기', undoDelete, UNDO_MS);
-  activate(data.activeId);
+  activate(data.activeId, { focusEditor: listPanel.hidden });
 }
 
 function finishPendingDelete() {
@@ -96,23 +151,60 @@ function finishPendingDelete() {
 
 function undoDelete() {
   if (!pendingDelete) return;
-  const { note, index } = pendingDelete;
+  const { note, index, tabIndex } = pendingDelete;
   data.notes.splice(Math.min(index, data.notes.length), 0, note);
+  if (tabIndex >= 0) data.tabs.splice(Math.min(tabIndex, data.tabs.length), 0, note.id);
   finishPendingDelete();
-  activate(note.id);
+  activate(note.id, { focusEditor: listPanel.hidden });
 }
 
 function setColor(id, color) {
-  data.notes[indexOf(id)].color = color;
+  noteById(id).color = color;
   render();
   scheduleSave();
 }
 
-// ---------- 탭 메뉴(색상, 삭제) ----------
-let menuFor = null;
+// ---------- 이름 바꾸기 ----------
+// 탭이나 목록 항목(anchor) 자리에 입력칸을 띄운다. Enter나 포커스 이동이면 저장, Esc면 취소. 비우면 "새 메모"로 보인다.
+function startRename(id, anchor) {
+  if (!anchor) return;
+  const note = noteById(id);
+  const input = document.createElement('input');
+  input.className = 'rename';
+  input.maxLength = TITLE_MAX;
+  input.value = note.title;
+  input.placeholder = '새 메모';
+  input.setAttribute('aria-label', '메모 이름');
+  let done = false;
+  const finish = (save) => {
+    if (done) return;
+    done = true;
+    if (save) {
+      note.title = input.value.trim().slice(0, TITLE_MAX);
+      touch(note);
+      scheduleSave();
+    }
+    render();
+    if (listPanel.hidden) editor.focus();
+  };
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation(); // 새 메모 단축키 등이 입력 중에 실행되지 않게 한다.
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(true));
+  anchor.replaceWith(input);
+  input.focus();
+  input.select();
+}
 
-function openMenu(id, x, y) {
-  menuFor = id;
+// ---------- 오른쪽 클릭 메뉴(색상, 이름 바꾸기, 탭 닫기, 완전히 삭제) ----------
+let menuFor = null; // { id, from: 'tab' | 'list', anchor }
+
+function openMenu(target, x, y) {
+  menuFor = target;
+  $('menu-close').hidden = target.from !== 'tab';
+  $('menu-close').disabled = data.tabs.length === 1;
   menu.hidden = false;
   const { width, height } = menu.getBoundingClientRect();
   menu.style.left = `${Math.max(0, Math.min(x, innerWidth - width))}px`;
@@ -125,6 +217,9 @@ function closeMenu() {
   menuFor = null;
 }
 
+// 메뉴를 닫은 뒤 실행한다. 닫을 때 menuFor가 지워지므로 먼저 꺼내 둔다.
+const fromMenu = (fn) => () => { const target = menuFor; closeMenu(); fn(target); };
+
 for (const [name, hex] of Object.entries(COLORS)) {
   const b = document.createElement('button');
   b.type = 'button';
@@ -133,12 +228,52 @@ for (const [name, hex] of Object.entries(COLORS)) {
   b.setAttribute('aria-label', name);
   b.title = name;
   b.style.setProperty('--swatch', hex);
-  b.addEventListener('click', () => { setColor(menuFor, name); closeMenu(); });
+  b.addEventListener('click', fromMenu((t) => setColor(t.id, name)));
   $('menu-colors').append(b);
 }
-$('menu-delete').addEventListener('click', () => { const id = menuFor; closeMenu(); deleteNote(id); });
+$('menu-rename').addEventListener('click', fromMenu((t) => startRename(t.id, t.anchor)));
+$('menu-close').addEventListener('click', fromMenu((t) => closeTab(t.id)));
+$('menu-delete').addEventListener('click', fromMenu((t) => deleteNote(t.id)));
 document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !menu.contains(e.target)) closeMenu(); });
 window.addEventListener('blur', closeMenu);
+
+function contextAt(e, target) {
+  e.preventDefault();
+  const r = target.anchor.getBoundingClientRect();
+  // 키보드(메뉴 키)로 열면 좌표가 0이므로 항목 아래에 띄운다.
+  openMenu(target, e.clientX || r.left, e.clientY || r.bottom);
+}
+
+// ---------- 메모 목록 ----------
+function openList() {
+  if (typeof closePanel === 'function' && !$('settings').hidden) closePanel();
+  listPanel.hidden = false;
+  $('btn-list').setAttribute('aria-expanded', 'true');
+  renderList();
+  listEl.querySelector('.list-open')?.focus();
+}
+
+function closeList() {
+  if (listPanel.hidden) return;
+  listPanel.hidden = true;
+  $('btn-list').setAttribute('aria-expanded', 'false');
+  editor.focus();
+}
+
+$('btn-list').addEventListener('click', () => (listPanel.hidden ? openList() : closeList()));
+listEl.addEventListener('click', (e) => {
+  const li = e.target.closest('li');
+  if (!li) return;
+  if (e.target.closest('.list-delete')) return deleteNote(li.dataset.id);
+  if (e.target.closest('.list-open')) {
+    closeList();
+    activate(li.dataset.id);
+  }
+});
+listEl.addEventListener('contextmenu', (e) => {
+  const li = e.target.closest('li');
+  if (li) contextAt(e, { id: li.dataset.id, from: 'list', anchor: li.querySelector('.list-title') });
+});
 
 // ---------- 안내(토스트) ----------
 let toastTimer = null;
@@ -185,6 +320,7 @@ document.addEventListener('keydown', (e) => {
     editor.focus();
     return;
   }
+  if (e.key === 'Escape' && !listPanel.hidden) return closeList();
   if (acceleratorOf(e) === settings.shortcuts.newNote) {
     e.preventDefault();
     newNote();
@@ -196,8 +332,6 @@ editor.addEventListener('input', () => {
   const note = activeNote();
   note.content = editor.value;
   touch(note);
-  const tab = tabsEl.querySelector('[aria-selected="true"]');
-  tab.textContent = tab.title = titleOf(note);
   scheduleSave();
 });
 
@@ -208,11 +342,7 @@ tabsEl.addEventListener('click', (e) => {
 
 tabsEl.addEventListener('contextmenu', (e) => {
   const tab = e.target.closest('.tab');
-  if (!tab) return;
-  e.preventDefault();
-  const r = tab.getBoundingClientRect();
-  // 키보드(메뉴 키)로 열면 좌표가 0이므로 탭 아래에 띄운다.
-  openMenu(tab.dataset.id, e.clientX || r.left, e.clientY || r.bottom);
+  if (tab) contextAt(e, { id: tab.dataset.id, from: 'tab', anchor: tab });
 });
 
 // 탭 끌어서 순서 바꾸기: 대상 탭의 왼쪽 절반에 놓으면 앞, 오른쪽 절반이면 뒤.
@@ -226,9 +356,9 @@ tabsEl.addEventListener('drop', (e) => {
   e.preventDefault();
   const target = e.target.closest('.tab');
   if (!dragId || !target || target.dataset.id === dragId) return;
-  const [moved] = data.notes.splice(indexOf(dragId), 1);
+  data.tabs.splice(data.tabs.indexOf(dragId), 1);
   const r = target.getBoundingClientRect();
-  data.notes.splice(indexOf(target.dataset.id) + (e.clientX > r.left + r.width / 2 ? 1 : 0), 0, moved);
+  data.tabs.splice(data.tabs.indexOf(target.dataset.id) + (e.clientX > r.left + r.width / 2 ? 1 : 0), 0, dragId);
   render();
   scheduleSave();
 });

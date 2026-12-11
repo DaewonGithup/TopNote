@@ -24,6 +24,7 @@ const displayOf = (acc) => acc.split('+').map((k) => KEY_LABELS[k] ?? k).join(' 
 
 // ---------- 열고 닫기 ----------
 function openPanel() {
+  closeList();
   syncControls(settings);
   panel.hidden = false;
   settingsBtn.setAttribute('aria-expanded', 'true');
