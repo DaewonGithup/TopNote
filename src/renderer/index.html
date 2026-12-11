@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'">
+  <title>TopNote</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header id="bar">
+    <div id="tabs"></div>
+    <div id="buttons">
+      <button id="btn-hide" type="button" title="숨기기" aria-label="숨기기">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>
+      </button>
+      <button id="btn-quit" type="button" title="종료" aria-label="종료">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      </button>
+    </div>
+  </header>
+  <textarea id="editor" spellcheck="false" aria-label="메모 내용"></textarea>
+  <script src="app.js"></script>
+</body>
+</html>
