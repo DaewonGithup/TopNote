@@ -7,9 +7,7 @@ function registerIpc(ctx) {
 
   ipcMain.handle('notes:load', (e) => {
     if (!ours(e)) throw new Error('unknown sender');
-    const recovered = ctx.recovered;
-    ctx.recovered = false; // 복구 안내는 한 번만 띄운다.
-    return { data: ctx.notes, recovered };
+    return { data: ctx.notes, notices: ctx.notices.splice(0) }; // 안내는 한 번만 띄운다.
   });
 
   ipcMain.handle('notes:save', (e, data) => {

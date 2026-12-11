@@ -26,6 +26,10 @@ body {
   user-select: none;
 }
 
+body.click-through {
+  border: 2px solid var(--accent);
+}
+
 #bar {
   display: flex;
   align-items: center;
@@ -145,6 +149,7 @@ body {
 
 #toast-text {
   flex: 1;
+  white-space: pre-line;
 }
 
 #toast-action {

@@ -235,6 +235,14 @@ tabsEl.addEventListener('drop', (e) => {
 tabsEl.addEventListener('dragend', () => { dragId = null; });
 tabsEl.addEventListener('wheel', (e) => { tabsEl.scrollLeft += e.deltaY; }, { passive: true });
 
+// ---------- 설정 적용 ----------
+function applySettings(s) {
+  settings = s;
+  document.documentElement.style.setProperty('--bg-alpha', String(s.opacity / 100));
+}
+api.onSettingsChanged(applySettings);
+api.onClickThroughChanged((on) => document.body.classList.toggle('click-through', on));
+
 $('btn-new').addEventListener('click', newNote);
 $('btn-hide').addEventListener('click', () => api.hideWindow());
 $('btn-quit').addEventListener('click', () => api.quitApp());
@@ -242,9 +250,9 @@ api.onFlushRequest(flush);
 
 // ---------- 시작 ----------
 (async () => {
-  settings = await api.getSettings();
+  applySettings(await api.getSettings());
   const res = await api.loadNotes();
   data = res.data;
   activate(data.activeId);
-  if (res.recovered) showToast('저장 파일이 손상되어 데이터를 복구했습니다.', null, null, NOTICE_MS);
+  if (res.notices.length) showToast(res.notices.join('\n'), null, null, NOTICE_MS);
 })();
