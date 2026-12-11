@@ -1,6 +1,6 @@
-const { app, Menu, globalShortcut, nativeTheme, screen } = require('electron');
+const { app, Menu, globalShortcut } = require('electron');
 const path = require('path');
-const { createWindow, showWindow, toggleWindow, backgroundMaterial } = require('./window');
+const { createWindow, showWindow, toggleWindow } = require('./window');
 const { createTray } = require('./tray');
 const { registerIpc } = require('./ipc');
 const { readJson, writeJsonAtomic } = require('./storage');
@@ -11,15 +11,11 @@ const { registerGlobal, DEFAULT_SHORTCUTS } = require('./shortcuts');
 const FLUSH_TIMEOUT_MS = 2000;
 const BOUNDS_SAVE_DELAY_MS = 500;
 const OPACITY_STEP = 5;
-const HOVER_POLL_MS = 150;
+const OPACITY_MIN = 10;
 const PREVIEW_MS = 1500;
 
 // 개발과 시험용: 실제 메모와 섞이지 않게 데이터 폴더를 바꾼다. 단일 실행 잠금도 이 폴더 기준이라 따로 뜬다.
 if (process.env.TOPNOTE_USER_DATA) app.setPath('userData', process.env.TOPNOTE_USER_DATA);
-
-// Acrylic 색조는 앱 CSS가 아니라 창의 밝기 모드를 따른다. 테마와 맞추지 않으면 Windows가 라이트 모드일 때
-// 다크 테마 메모 뒤에 밝은 회색 블러가 깔려 흰 글자가 묻힌다.
-const syncNativeTheme = (theme) => { nativeTheme.themeSource = theme === 'dark' ? 'dark' : 'light'; };
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -48,19 +44,16 @@ if (!app.requestSingleInstanceLock()) {
     clickThrough = on;
     win.setIgnoreMouseEvents(on);
     tray.update({ clickThrough });
-    win.webContents.send('clickthrough:changed', on);
     updateDim();
   }
 
-  // 마우스가 올라가 있거나 포커스가 있으면 불투명, 아니면 설정한 불투명도로 흐리게 보인다.
+  // 메모를 클릭해 포커스가 있으면 불투명, 밖을 클릭해 포커스가 떠나면 설정한 불투명도로 흐리게 보인다.
   // 클릭 통과 중에는 항상 흐리게 둔다. 불투명도를 바꾼 직후 PREVIEW_MS 동안은 결과를 보여 주려고 흐리게 둔다.
-  // 마우스 위치는 이벤트 대신 주기적으로 확인한다. 제목 바(drag 영역)에서는 화면 쪽 마우스 이벤트가 오지 않기 때문이다.
-  let hovered = false;
   let focused = false;
   let previewTimer = null;
   let dimmed = null;
   function updateDim() {
-    const next = clickThrough || previewTimer !== null || !(hovered || focused);
+    const next = clickThrough || previewTimer !== null || !focused;
     if (next === dimmed) return;
     dimmed = next;
     win.webContents.send('window:dimmed', next);
@@ -74,18 +67,10 @@ if (!app.requestSingleInstanceLock()) {
     win.on('focus', () => { focused = true; updateDim(); });
     win.on('blur', () => { focused = false; updateDim(); });
     win.webContents.on('did-finish-load', () => { dimmed = null; updateDim(); }); // 새로 그린 화면에 현재 상태를 다시 보낸다.
-    const timer = setInterval(() => {
-      if (!win.isVisible()) return;
-      const p = screen.getCursorScreenPoint();
-      const b = win.getBounds();
-      hovered = p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height;
-      updateDim();
-    }, HOVER_POLL_MS);
-    win.on('closed', () => clearInterval(timer));
   }
 
   function changeOpacity(delta) {
-    const opacity = Math.min(100, Math.max(20, ctx.settings.opacity + delta));
+    const opacity = Math.min(100, Math.max(OPACITY_MIN, ctx.settings.opacity + delta));
     if (opacity !== ctx.settings.opacity) updateSettings({ opacity });
   }
 
@@ -118,12 +103,7 @@ if (!app.requestSingleInstanceLock()) {
       registerShortcuts(prev.shortcuts);
       return { ok: false, error: 'SHORTCUT_IN_USE', settings: prev };
     }
-    if (next.acrylic !== prev.acrylic) {
-      win.setBackgroundMaterial(backgroundMaterial(next.acrylic));
-      win.setBackgroundColor('#00000000'); // 실행 중 Acrylic을 끄면 창이 불투명해지는 것을 막는다.
-    }
     if (next.autoStart !== prev.autoStart) setAutoStart(next.autoStart);
-    if (next.theme !== prev.theme) syncNativeTheme(next.theme);
     if (next.language !== prev.language) tray.update({ language: next.language });
     if (next.opacity !== prev.opacity || next.sharpText !== prev.sharpText) preview();
 
@@ -174,9 +154,8 @@ if (!app.requestSingleInstanceLock()) {
     ctx.settings = normalizeSettings(settingsRes.data, { language: app.getLocale().startsWith('ko') ? 'ko' : 'en' });
     ctx.notes = notesRes.data ? migrateNotes(notesRes.data) : emptyNotes();
     if (settingsRes.recovered || notesRes.recovered) ctx.notices.push({ key: 'recovered' });
-    syncNativeTheme(ctx.settings.theme);
 
-    win = createWindow({ bounds: ctx.settings.window, material: backgroundMaterial(ctx.settings.acrylic) });
+    win = createWindow({ bounds: ctx.settings.window });
     tray = createTray({
       toggle: () => toggleWindow(win),
       toggleClickThrough: shortcutHandlers.toggleClickThrough,

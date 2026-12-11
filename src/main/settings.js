@@ -14,7 +14,6 @@ const DEFAULTS = Object.freeze({
   theme: 'dark',
   font: 'malgun',
   fontSize: 14,
-  acrylic: true,
   autoStart: false,
   shortcuts: DEFAULT_SHORTCUTS,
 });
@@ -48,12 +47,11 @@ function normalizeSettings(raw, defaults = {}) {
     version: 1,
     window: validWindow(r.window) ?? { ...DEFAULTS.window },
     language: pick(LANGUAGES.includes(r.language), 'language'),
-    opacity: pick(isInt(r.opacity) && r.opacity >= 20 && r.opacity <= 100 && r.opacity % 5 === 0, 'opacity'),
+    opacity: pick(isInt(r.opacity) && r.opacity >= 10 && r.opacity <= 100 && r.opacity % 5 === 0, 'opacity'),
     sharpText: pick(typeof r.sharpText === 'boolean', 'sharpText'),
     theme: pick(THEMES.includes(r.theme), 'theme'),
     font: pick(FONTS.includes(r.font), 'font'),
     fontSize: pick(isInt(r.fontSize) && r.fontSize >= 10 && r.fontSize <= 28, 'fontSize'),
-    acrylic: pick(typeof r.acrylic === 'boolean', 'acrylic'),
     autoStart: pick(typeof r.autoStart === 'boolean', 'autoStart'),
     shortcuts: validShortcuts(r.shortcuts) ?? { ...DEFAULT_SHORTCUTS },
   };
@@ -62,7 +60,7 @@ function normalizeSettings(raw, defaults = {}) {
 // settings.json은 JSON이기만 하면 읽고(개별 값은 normalizeSettings가 고침), 객체가 아니면 손상으로 본다.
 const isSettingsFile = (d) => d !== null && typeof d === 'object' && !Array.isArray(d);
 
-const PATCHABLE = ['language', 'opacity', 'sharpText', 'theme', 'font', 'fontSize', 'acrylic', 'autoStart', 'shortcuts'];
+const PATCHABLE = ['language', 'opacity', 'sharpText', 'theme', 'font', 'fontSize', 'autoStart', 'shortcuts'];
 
 // 화면이 보낸 일부 변경(patch)을 검증해 새 설정을 만든다. 반환: { settings } 또는 { error }
 // 단축키는 일부만 보내도 되고, 형식 오류와 중복을 오류 코드로 구분해 돌려준다.
