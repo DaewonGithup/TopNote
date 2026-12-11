@@ -44,6 +44,12 @@ npm run dist   # dist/TopNote-<버전>.exe 빌드
 npm run icons  # assets/icon.svg에서 PNG 아이콘 다시 생성
 ```
 
+시험할 때 실제 메모와 섞이지 않게 하려면 `TOPNOTE_USER_DATA` 환경 변수로 데이터 폴더를 바꿉니다. 이 폴더가 다르면 이미 실행 중인 TopNote와 별개로 하나 더 뜹니다.
+
+```
+$env:TOPNOTE_USER_DATA = "$env:TEMP\topnote-dev"; npm start
+```
+
 설계는 [docs/DESIGN.md](docs/DESIGN.md)에 있습니다.
 
 ## 라이선스와 출처
