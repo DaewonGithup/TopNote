@@ -9,7 +9,8 @@ const NONCOMMERCIAL = ['CC-BY-NC-4.0'];
 test('출처 목록의 모든 항목에 이름, 제작자, 라이선스, https 링크가 있다', () => {
   assert.ok(Array.isArray(credits) && credits.length > 0);
   for (const c of credits) {
-    for (const key of ['name', 'author', 'license', 'url', 'usage']) assert.ok(typeof c[key] === 'string' && c[key], `${c.name}: ${key}`);
+    for (const key of ['name', 'author', 'license', 'url']) assert.ok(typeof c[key] === 'string' && c[key], `${c.name}: ${key}`);
+    for (const lang of ['ko', 'en']) assert.ok(typeof c.usage?.[lang] === 'string' && c.usage[lang], `${c.name}: usage.${lang}`);
     assert.match(c.url, /^https:\/\//, c.name);
     assert.equal(typeof c.commercial, 'boolean', c.name);
   }

@@ -13,12 +13,6 @@ const BOUNDS_SAVE_DELAY_MS = 500;
 const OPACITY_STEP = 5;
 const HOVER_POLL_MS = 150;
 const PREVIEW_MS = 1500;
-const ACTION_LABELS = {
-  toggleVisible: '표시/숨김',
-  toggleClickThrough: '클릭 통과',
-  opacityUp: '투명도 올리기',
-  opacityDown: '투명도 내리기',
-};
 
 // 개발과 시험용: 실제 메모와 섞이지 않게 데이터 폴더를 바꾼다. 단일 실행 잠금도 이 폴더 기준이라 따로 뜬다.
 if (process.env.TOPNOTE_USER_DATA) app.setPath('userData', process.env.TOPNOTE_USER_DATA);
@@ -130,6 +124,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     if (next.autoStart !== prev.autoStart) setAutoStart(next.autoStart);
     if (next.theme !== prev.theme) syncNativeTheme(next.theme);
+    if (next.language !== prev.language) tray.update({ language: next.language });
     if (next.opacity !== prev.opacity || next.sharpText !== prev.sharpText) preview();
 
     ctx.settings = next;
@@ -176,9 +171,9 @@ if (!app.requestSingleInstanceLock()) {
 
     const settingsRes = readJson(settingsFile, isSettingsFile);
     const notesRes = readJson(notesFile, isNotesFile);
-    ctx.settings = normalizeSettings(settingsRes.data);
+    ctx.settings = normalizeSettings(settingsRes.data, { language: app.getLocale().startsWith('ko') ? 'ko' : 'en' });
     ctx.notes = notesRes.data ? migrateNotes(notesRes.data) : emptyNotes();
-    if (settingsRes.recovered || notesRes.recovered) ctx.notices.push('저장 파일이 손상되어 데이터를 복구했습니다.');
+    if (settingsRes.recovered || notesRes.recovered) ctx.notices.push({ key: 'recovered' });
     syncNativeTheme(ctx.settings.theme);
 
     win = createWindow({ bounds: ctx.settings.window, material: backgroundMaterial(ctx.settings.acrylic) });
@@ -187,12 +182,12 @@ if (!app.requestSingleInstanceLock()) {
       toggleClickThrough: shortcutHandlers.toggleClickThrough,
       openSettings,
       quit: requestQuit,
-    });
+    }, ctx.settings.language);
     registerIpc(ctx);
     watchDim();
 
     const failed = registerShortcuts(ctx.settings.shortcuts);
-    if (failed.length) ctx.notices.push(`다른 프로그램이 사용 중이라 등록하지 못한 단축키가 있습니다: ${failed.map((a) => ACTION_LABELS[a]).join(', ')}`);
+    if (failed.length) ctx.notices.push({ key: 'shortcutsFailed', actions: failed });
 
     // Alt+F4 등으로 창이 닫히려 해도 저장 후 종료 흐름을 탄다.
     win.on('close', (e) => {

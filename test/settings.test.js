@@ -71,6 +71,15 @@ test('글씨 선명하게(sharpText)는 기본 켜짐이고 불리언만 허용'
   assert.deepEqual(applyPatch(normalizeSettings({}), { sharpText: 0 }), { error: 'INVALID_VALUE' });
 });
 
+test('언어: ko, en만 허용하고, 파일에 없으면 넘겨준 기본값(Windows 언어)을 쓴다', () => {
+  assert.equal(normalizeSettings({}).language, 'ko');
+  assert.equal(normalizeSettings({}, { language: 'en' }).language, 'en');
+  assert.equal(normalizeSettings({ language: 'ko' }, { language: 'en' }).language, 'ko');
+  assert.equal(normalizeSettings({ language: 'fr' }, { language: 'en' }).language, 'en');
+  assert.equal(applyPatch(normalizeSettings({}), { language: 'en' }).settings.language, 'en');
+  assert.deepEqual(applyPatch(normalizeSettings({}), { language: 'jp' }), { error: 'INVALID_VALUE' });
+});
+
 test('알 수 없는 키는 버린다', () => {
   assert.equal('evil' in normalizeSettings({ evil: 1 }), false);
 });
