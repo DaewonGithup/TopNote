@@ -94,9 +94,11 @@ body.click-through {
   scrollbar-width: none;
 }
 
+/* 탭이 많아지면 먼저 줄어들고(최소 44px), 그래도 넘치면 가로로 스크롤된다. 모든 메모는 메모 목록에서 열 수 있다. */
 .tab {
   -webkit-app-region: no-drag;
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 44px;
   max-width: 110px;
   height: 24px;
   padding: 0 8px;
@@ -152,7 +154,7 @@ body.click-through {
   border-color: var(--fg);
 }
 
-#menu-delete,
+#menu > button,
 #toast-action {
   border: 0;
   border-radius: 4px;
@@ -162,17 +164,147 @@ body.click-through {
   padding: 4px 8px;
 }
 
-#menu-delete {
+#menu > button {
+  display: block;
   width: 100%;
+  margin-top: 4px;
+  text-align: left;
 }
 
-#menu-delete:hover {
+#menu > button:hover:not(:disabled),
+#menu > button:focus-visible {
+  background: var(--active);
+}
+
+#menu > button:disabled {
+  opacity: 0.4;
+}
+
+#menu > button.danger:hover,
+#menu > button.danger:focus-visible {
+  background: #e5484d;
+  color: #fff;
+}
+
+.rename {
+  -webkit-app-region: no-drag;
+  flex: none;
+  width: 110px;
+  height: 22px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: rgb(var(--bg));
+  color: var(--fg);
+  font: 12px var(--font);
+  outline: none;
+  user-select: text;
+}
+
+#list {
+  position: fixed;
+  inset: 28px 0 0 0;
+  z-index: 5;
+  overflow-y: auto;
+  padding: 4px 12px 12px;
+  background: rgb(var(--bg));
+  font-size: 12px;
+}
+
+#list h2 {
+  margin: 4px 0;
+  font-size: 14px;
+}
+
+#list .hint {
+  margin: 0 0 8px;
+  opacity: 0.7;
+  font-weight: normal;
+}
+
+#list-items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#list-items li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.list-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 5px 8px;
+  border: 0;
+  border-left: 4px solid var(--tab-color);
+  border-radius: 4px;
+  background: var(--muted);
+  color: var(--fg);
+  font: 12px var(--font);
+  text-align: left;
+}
+
+.list-open:hover,
+.list-open:focus-visible {
+  background: var(--active);
+}
+
+.list-open.in-tab .list-title::after {
+  content: " ●";
+  color: var(--accent);
+  font-size: 9px;
+  vertical-align: middle;
+}
+
+.list-title,
+.list-preview,
+#list-items .rename {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#list-items .rename {
+  flex: 1;
+  width: auto;
+}
+
+.list-preview {
+  opacity: 0.6;
+  font-size: 11px;
+  min-height: 1em;
+}
+
+.list-delete {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--fg);
+  opacity: 0.6;
+}
+
+.list-delete:hover,
+.list-delete:focus-visible {
+  opacity: 1;
   background: #e5484d;
   color: #fff;
 }
 
 #toast {
   position: fixed;
+  z-index: 20;
   left: 8px;
   right: 8px;
   bottom: 8px;

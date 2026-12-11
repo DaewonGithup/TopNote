@@ -5,7 +5,7 @@ const { createTray } = require('./tray');
 const { registerIpc } = require('./ipc');
 const { readJson, writeJsonAtomic } = require('./storage');
 const { normalizeSettings, isSettingsFile, applyPatch } = require('./settings');
-const { emptyNotes, isValidNotes } = require('./notes');
+const { emptyNotes, isNotesFile, migrateNotes } = require('./notes');
 const { registerGlobal, DEFAULT_SHORTCUTS } = require('./shortcuts');
 
 const FLUSH_TIMEOUT_MS = 2000;
@@ -175,9 +175,9 @@ if (!app.requestSingleInstanceLock()) {
     Menu.setApplicationMenu(null);
 
     const settingsRes = readJson(settingsFile, isSettingsFile);
-    const notesRes = readJson(notesFile, isValidNotes);
+    const notesRes = readJson(notesFile, isNotesFile);
     ctx.settings = normalizeSettings(settingsRes.data);
-    ctx.notes = notesRes.data ?? emptyNotes();
+    ctx.notes = notesRes.data ? migrateNotes(notesRes.data) : emptyNotes();
     if (settingsRes.recovered || notesRes.recovered) ctx.notices.push('저장 파일이 손상되어 데이터를 복구했습니다.');
     syncNativeTheme(ctx.settings.theme);
 
