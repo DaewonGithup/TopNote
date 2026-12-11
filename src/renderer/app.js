@@ -38,7 +38,7 @@ function flush() {
 const noteById = (id) => data.notes.find((n) => n.id === id);
 const activeNote = () => noteById(data.activeId);
 const touch = (note) => { note.updatedAt = new Date().toISOString(); };
-const titleOf = (note) => note.title || '새 메모';
+const titleOf = (note) => note.title || t('note.untitled');
 // 목록에 보일 내용 미리보기: 제목과 같은 줄(v1에서 옮겨 온 메모)은 건너뛴다.
 const previewOf = (note) => note.content.split('\n').map((s) => s.trim()).find((l) => l && l !== note.title) ?? '';
 
@@ -80,8 +80,8 @@ function renderList() {
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'list-delete';
-    del.title = '완전히 삭제';
-    del.setAttribute('aria-label', `${titleOf(n)} 완전히 삭제`);
+    del.title = t('list.delete');
+    del.setAttribute('aria-label', t('list.deleteNamed', { name: titleOf(n) }));
     del.textContent = '✕';
     li.append(open, del);
     return li;
@@ -138,7 +138,7 @@ function deleteNote(id) {
   if (data.tabs.length === 0) data.tabs.push(data.notes[0].id);
   if (data.activeId === id) data.activeId = data.tabs[Math.min(Math.max(tabIndex, 0), data.tabs.length - 1)];
   pendingDelete = { note, index, tabIndex, timer: setTimeout(finishPendingDelete, UNDO_MS) };
-  showToast('메모를 삭제했습니다.', '되돌리기', undoDelete, UNDO_MS);
+  showToast(t('note.deleted'), t('note.undo'), undoDelete, UNDO_MS);
   activate(data.activeId, { focusEditor: listPanel.hidden });
 }
 
@@ -173,8 +173,8 @@ function startRename(id, anchor) {
   input.className = 'rename';
   input.maxLength = TITLE_MAX;
   input.value = note.title;
-  input.placeholder = '새 메모';
-  input.setAttribute('aria-label', '메모 이름');
+  input.placeholder = t('note.untitled');
+  input.setAttribute('aria-label', t('note.nameLabel'));
   let done = false;
   const finish = (save) => {
     if (done) return;
@@ -225,8 +225,7 @@ for (const [name, hex] of Object.entries(COLORS)) {
   b.type = 'button';
   b.className = 'swatch';
   b.setAttribute('role', 'menuitem');
-  b.setAttribute('aria-label', name);
-  b.title = name;
+  b.dataset.i18nTitle = b.dataset.i18nAria = `color.${name}`;
   b.style.setProperty('--swatch', hex);
   b.addEventListener('click', fromMenu((t) => setColor(t.id, name)));
   $('menu-colors').append(b);
@@ -373,7 +372,12 @@ const FONT_FAMILIES = {
 };
 
 function applySettings(s) {
+  const languageChanged = s.language !== settings?.language;
   settings = s;
+  if (languageChanged) {
+    setLanguage(s.language);
+    if (data) render(); // 제목 없는 메모의 "새 메모" 표시를 바꾼다.
+  }
   const root = document.documentElement;
   root.dataset.theme = s.theme;
   root.style.setProperty('--opacity', String(s.opacity / 100));
@@ -397,5 +401,7 @@ api.onFlushRequest(flush);
   const res = await api.loadNotes();
   data = res.data;
   activate(data.activeId);
-  if (res.notices.length) showToast(res.notices.join('\n'), null, null, NOTICE_MS);
+  // 메인이 보낸 안내는 { key, actions? } 형태다. 문구는 화면 언어로 여기서 만든다.
+  const notices = res.notices.map((n) => t(`notice.${n.key}`, { actions: (n.actions ?? []).map((a) => t(`shortcut.${a}`)).join(', ') }));
+  if (notices.length) showToast(notices.join('\n'), null, null, NOTICE_MS);
 })();

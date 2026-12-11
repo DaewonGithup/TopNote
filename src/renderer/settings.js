@@ -3,20 +3,8 @@ const panel = $('settings');
 const settingsBtn = $('btn-settings');
 const shortcutError = $('shortcut-error');
 
-const SHORTCUT_LABELS = {
-  toggleVisible: '표시/숨김',
-  toggleClickThrough: '클릭 통과',
-  opacityUp: '불투명도 올리기',
-  opacityDown: '불투명도 내리기',
-  newNote: '새 메모 (앱 안에서만)',
-};
-const ERROR_MESSAGES = {
-  SHORTCUT_NO_MODIFIER: 'Ctrl, Alt, Shift, Win 중 하나와 함께 눌러야 합니다.',
-  SHORTCUT_SHIFT_ONLY: 'Shift만으로는 지정할 수 없습니다. Ctrl, Alt, Win 중 하나를 함께 누르세요.',
-  SHORTCUT_DUPLICATE: '다른 동작에 이미 지정된 단축키입니다.',
-  SHORTCUT_IN_USE: '이미 사용 중인 단축키입니다.',
-  INVALID_VALUE: '지원하지 않는 키입니다.',
-};
+const SHORTCUT_ACTIONS = ['toggleVisible', 'toggleClickThrough', 'opacityUp', 'opacityDown', 'newNote'];
+const errorText = (code) => t(`error.${code}`);
 const KEY_LABELS = { Control: 'Ctrl', Super: 'Win', Up: '↑', Down: '↓', Left: '←', Right: '→' };
 const MODIFIER_CODES = /^(Control|Alt|Shift|Meta|OS)(Left|Right)?$/;
 
@@ -48,6 +36,7 @@ panel.addEventListener('keydown', (e) => {
 
 // ---------- 값 반영 ----------
 function syncControls(s) {
+  $('set-language').value = s.language;
   $('set-opacity').value = s.opacity;
   $('out-opacity').textContent = `${s.opacity}%`;
   $('set-sharpText').checked = s.sharpText;
@@ -61,7 +50,10 @@ function syncControls(s) {
     if (btn !== capturing) btn.textContent = displayOf(s.shortcuts[btn.dataset.action]);
   }
 }
-window.addEventListener('topnote:settings', (e) => syncControls(e.detail));
+window.addEventListener('topnote:settings', (e) => {
+  syncControls(e.detail);
+  renderCredits(); // 출처의 용도 설명을 화면 언어로 다시 쓴다.
+});
 
 async function update(patch) {
   const res = await api.updateSettings(patch);
@@ -73,6 +65,7 @@ async function update(patch) {
 const bind = (key, event, read) => $(`set-${key}`).addEventListener(event, (e) => update({ [key]: read(e.target) }));
 bind('opacity', 'input', (el) => Number(el.value));
 bind('fontSize', 'input', (el) => Number(el.value));
+bind('language', 'change', (el) => el.value);
 bind('theme', 'change', (el) => el.value);
 bind('font', 'change', (el) => el.value);
 bind('sharpText', 'change', (el) => el.checked);
@@ -82,12 +75,12 @@ bind('autoStart', 'change', (el) => el.checked);
 // ---------- 단축키 입력 ----------
 let capturing = null; // 키를 기다리는 버튼
 
-for (const [action, label] of Object.entries(SHORTCUT_LABELS)) {
+for (const action of SHORTCUT_ACTIONS) {
   const row = document.createElement('div');
   row.className = 'row';
   const name = document.createElement('span');
   name.id = `sc-label-${action}`;
-  name.textContent = label;
+  name.dataset.i18n = `shortcut.${action}`;
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'capture';
@@ -104,7 +97,7 @@ function startCapture(btn) {
   stopCapture();
   capturing = btn;
   btn.classList.add('capturing');
-  btn.textContent = '키를 누르세요…';
+  btn.textContent = t('shortcut.pressKeys');
   shortcutError.textContent = '';
   api.suspendShortcuts(true);
 }
@@ -127,22 +120,23 @@ async function onCaptureKey(e) {
   const acc = acceleratorOf(e);
   const btn = capturing;
   if (!acc) {
-    shortcutError.textContent = ERROR_MESSAGES.INVALID_VALUE;
+    shortcutError.textContent = errorText('INVALID_VALUE');
     return;
   }
   const res = await update({ shortcuts: { [btn.dataset.action]: acc } });
-  shortcutError.textContent = res.ok ? '' : ERROR_MESSAGES[res.error];
+  shortcutError.textContent = res.ok ? '' : errorText(res.error);
   stopCapture();
 }
 
 $('btn-reset-shortcuts').addEventListener('click', async () => {
   const res = await api.resetShortcuts();
   applySettings(res.settings);
-  shortcutError.textContent = res.ok ? '' : ERROR_MESSAGES[res.error];
+  shortcutError.textContent = res.ok ? '' : errorText(res.error);
 });
 
 // ---------- 출처 ----------
-api.getCredits().then((credits) => {
+let credits = [];
+function renderCredits() {
   $('credits-list').replaceChildren(...credits.map((c) => {
     const li = document.createElement('li');
     const a = document.createElement('a');
@@ -151,11 +145,12 @@ api.getCredits().then((credits) => {
     a.rel = 'noopener noreferrer';
     a.textContent = c.name;
     const meta = document.createElement('div');
-    meta.textContent = `${c.author} · ${c.license}${c.commercial ? '' : ' · 비상업 전용'}`;
+    meta.textContent = `${c.author} · ${c.license}${c.commercial ? '' : ` · ${t('settings.nonCommercial')}`}`;
     const usage = document.createElement('div');
     usage.className = 'hint';
-    usage.textContent = c.usage;
+    usage.textContent = c.usage[settings?.language] ?? c.usage.ko;
     li.append(a, meta, usage);
     return li;
   }));
-});
+}
+api.getCredits().then((list) => { credits = list; renderCredits(); });
