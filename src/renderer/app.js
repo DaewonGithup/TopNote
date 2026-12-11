@@ -387,7 +387,6 @@ function applySettings(s) {
   window.dispatchEvent(new CustomEvent('topnote:settings', { detail: s }));
 }
 api.onSettingsChanged(applySettings);
-api.onClickThroughChanged((on) => document.body.classList.toggle('click-through', on));
 api.onDimmedChanged((on) => document.documentElement.classList.toggle('dimmed', on));
 
 $('btn-new').addEventListener('click', newNote);

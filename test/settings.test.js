@@ -35,18 +35,24 @@ test('빈 값이나 객체가 아닌 값은 전부 기본값', () => {
 });
 
 test('범위를 벗어난 값은 그 값만 기본값으로 바뀐다', () => {
-  const s = normalizeSettings({ opacity: 150, theme: 'light', fontSize: 9, acrylic: 'yes', font: 'consolas' });
+  const s = normalizeSettings({ opacity: 150, theme: 'light', fontSize: 9, autoStart: 'yes', font: 'consolas' });
   assert.equal(s.opacity, 90);
   assert.equal(s.theme, 'light');
   assert.equal(s.fontSize, 14);
-  assert.equal(s.acrylic, true);
+  assert.equal(s.autoStart, false);
   assert.equal(s.font, 'consolas');
 });
 
-test('투명도는 20~100, 5 단위만 허용', () => {
-  assert.equal(normalizeSettings({ opacity: 20 }).opacity, 20);
-  assert.equal(normalizeSettings({ opacity: 15 }).opacity, 90);
+test('불투명도는 10~100, 5 단위만 허용', () => {
+  assert.equal(normalizeSettings({ opacity: 10 }).opacity, 10);
+  assert.equal(normalizeSettings({ opacity: 15 }).opacity, 15);
+  assert.equal(normalizeSettings({ opacity: 5 }).opacity, 90);
   assert.equal(normalizeSettings({ opacity: 47 }).opacity, 90);
+});
+
+test('없앤 Acrylic 설정이 v0.2.0 파일에 남아 있어도 버린다', () => {
+  assert.equal('acrylic' in normalizeSettings({ acrylic: true }), false);
+  assert.deepEqual(applyPatch(normalizeSettings({}), { acrylic: true }), { error: 'INVALID_VALUE' });
 });
 
 test('창 크기는 최소 크기 미만이면 기본값, 좌표는 정수일 때만 유지', () => {

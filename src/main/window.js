@@ -1,5 +1,4 @@
 const { BrowserWindow, screen, shell } = require('electron');
-const os = require('os');
 const path = require('path');
 
 const RAISE_INTERVAL_MS = 1000;
@@ -11,11 +10,7 @@ function isOnScreen(b) {
     b.x < a.x + a.width && b.x + b.width > a.x && b.y < a.y + a.height && b.y + b.height > a.y);
 }
 
-// Acrylic은 Windows 11 22H2(빌드 22621)부터 지원한다. 그 전에는 단색 반투명 배경만 쓴다.
-const ACRYLIC_SUPPORTED = Number(os.release().split('.')[2]) >= 22621;
-const backgroundMaterial = (acrylic) => (acrylic && ACRYLIC_SUPPORTED ? 'acrylic' : 'none');
-
-function createWindow({ bounds, material }) {
+function createWindow({ bounds }) {
   const placed = Number.isInteger(bounds.x) && Number.isInteger(bounds.y) && isOnScreen(bounds);
   const win = new BrowserWindow({
     width: bounds.width,
@@ -25,7 +20,6 @@ function createWindow({ bounds, material }) {
     minHeight: MIN_SIZE.height,
     frame: false,
     transparent: true,
-    backgroundMaterial: material,
     skipTaskbar: true,
     alwaysOnTop: true,
     show: false,
@@ -71,4 +65,4 @@ function toggleWindow(win) {
   else showWindow(win);
 }
 
-module.exports = { createWindow, showWindow, toggleWindow, backgroundMaterial };
+module.exports = { createWindow, showWindow, toggleWindow };

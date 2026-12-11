@@ -44,7 +44,6 @@ function syncControls(s) {
   $('set-font').value = s.font;
   $('set-fontSize').value = s.fontSize;
   $('out-fontSize').textContent = `${s.fontSize}px`;
-  $('set-acrylic').checked = s.acrylic;
   $('set-autoStart').checked = s.autoStart;
   for (const btn of document.querySelectorAll('.capture')) {
     if (btn !== capturing) btn.textContent = displayOf(s.shortcuts[btn.dataset.action]);
@@ -69,7 +68,6 @@ bind('language', 'change', (el) => el.value);
 bind('theme', 'change', (el) => el.value);
 bind('font', 'change', (el) => el.value);
 bind('sharpText', 'change', (el) => el.checked);
-bind('acrylic', 'change', (el) => el.checked);
 bind('autoStart', 'change', (el) => el.checked);
 
 // ---------- 단축키 입력 ----------
