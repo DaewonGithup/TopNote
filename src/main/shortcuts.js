@@ -42,4 +42,11 @@ function findDuplicate(shortcuts) {
   return null;
 }
 
-module.exports = { DEFAULT_SHORTCUTS, GLOBAL_ACTIONS, validateAccelerator, canonical, findDuplicate };
+// 전역 단축키를 모두 다시 등록한다. gs는 Electron globalShortcut(테스트에서는 가짜 객체).
+// 반환: 등록에 실패한(다른 프로그램이 쓰는) 동작 이름 목록
+function registerGlobal(gs, shortcuts, handlers) {
+  gs.unregisterAll();
+  return GLOBAL_ACTIONS.filter((action) => !gs.register(shortcuts[action], handlers[action]));
+}
+
+module.exports = { DEFAULT_SHORTCUTS, GLOBAL_ACTIONS, validateAccelerator, canonical, findDuplicate, registerGlobal };

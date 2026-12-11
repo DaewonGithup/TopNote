@@ -1,6 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { DEFAULT_SHORTCUTS, validateAccelerator, findDuplicate } = require('../src/main/shortcuts');
+const { DEFAULT_SHORTCUTS, validateAccelerator, findDuplicate, registerGlobal } = require('../src/main/shortcuts');
+
+test('전역 등록: 전역 동작만 등록하고 실패한 동작을 돌려준다', () => {
+  const registered = [];
+  const gs = {
+    unregisterAll: () => registered.splice(0),
+    register: (acc) => acc !== 'Control+Alt+T' && registered.push(acc) > 0,
+  };
+  const failed = registerGlobal(gs, DEFAULT_SHORTCUTS, {});
+  assert.deepEqual(failed, ['toggleClickThrough']);
+  assert.deepEqual(registered, ['Control+Alt+N', 'Control+Alt+Up', 'Control+Alt+Down']);
+});
 
 test('기본 단축키는 모두 통과하고 중복이 없다', () => {
   for (const acc of Object.values(DEFAULT_SHORTCUTS)) assert.equal(validateAccelerator(acc), null, acc);
