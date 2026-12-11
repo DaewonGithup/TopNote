@@ -174,7 +174,8 @@ TopNote는 다른 창을 클릭해도 뒤로 사라지지 않고 항상 맨 위�
 ### 5.4 읽기와 손상 복구
 - `notes.json`을 읽을 때 JSON 해석 실패나 형식 검사 실패는 손상으로 봅니다.
   1. `notes.json`이 없거나 손상이면 `notes.json.bak`에서 읽습니다.
-  2. `.bak`도 없거나 손상이면 손상된 파일을 `notes.corrupt-<시각>.json`으로 이름을 바꿔 보관하고 빈 메모 하나로 시작합니다.
+  2. `.bak`도 없거나 손상이면 빈 메모 하나로 시작합니다.
+  - 손상된 파일은 어느 단계에서든 `notes.corrupt-<시각>.json`(`.bak`이면 `notes.bak.corrupt-<시각>.json`)으로 이름을 바꿔 보관합니다. 그대로 두면 다음 저장 때 손상된 본 파일이 정상 `.bak`을 덮어쓰기 때문입니다.
   3. 1이나 2가 일어나면 창 안에 "데이터를 복구했습니다" 안내를 한 번 표시합니다.
 - `notes.json`과 `.bak`이 둘 다 없으면 첫 실행으로 보고 빈 메모 하나로 시작하며 안내는 띄우지 않습니다.
 - `settings.json`이 해석되지 않으면 같은 순서로 `.bak`을 시도하고, 실패하면 손상 파일을 보관한 뒤 기본값으로 시작합니다.
@@ -193,6 +194,7 @@ TopNote/
 │  │  ├─ shortcuts.js   단축키 검증, 중복 검사, 전역 등록
 │  │  ├─ storage.js     원자적 쓰기, 백업, 손상 복구 (Electron 없이 테스트 가능)
 │  │  ├─ settings.js    기본값, 값 검증 (Electron 없이 테스트 가능)
+│  │  ├─ notes.js       메모 형식 검증, 빈 메모 생성 (Electron 없이 테스트 가능)
 │  │  └─ ipc.js         IPC 핸들러
 │  ├─ preload/
 │  │  └─ preload.js     window.topnote API 노출
@@ -209,7 +211,7 @@ TopNote/
 ├─ THIRD_PARTY_NOTICES.md
 └─ LICENSE
 ```
-- `storage.js`, `settings.js`, `shortcuts.js`의 검증 함수는 Electron을 불러오지 않는 순수 함수로 작성해 `node:test`로 바로 테스트합니다. Electron 호출(`globalShortcut.register` 등)은 이 함수들을 쓰는 쪽에 둡니다.
+- `storage.js`, `settings.js`, `notes.js`, `shortcuts.js`의 검증 함수는 Electron을 불러오지 않는 순수 함수로 작성해 `node:test`로 바로 테스트합니다. Electron 호출(`globalShortcut.register` 등)은 이 함수들을 쓰는 쪽에 둡니다.
 - 트레이와 exe 아이콘은 PNG, ICO가 필요하므로 SVG 원본에서 생성한 파일을 함께 커밋합니다. 생성 방법은 구현 때 정합니다.
 
 ### 6.2 보안 설정
