@@ -236,9 +236,20 @@ tabsEl.addEventListener('dragend', () => { dragId = null; });
 tabsEl.addEventListener('wheel', (e) => { tabsEl.scrollLeft += e.deltaY; }, { passive: true });
 
 // ---------- 설정 적용 ----------
+const FONT_FAMILIES = {
+  malgun: "'Malgun Gothic', sans-serif",
+  gulimche: "GulimChe, 'Malgun Gothic', monospace",
+  consolas: "Consolas, 'Malgun Gothic', monospace", // Consolas에는 한글이 없어 맑은 고딕으로 보충한다.
+};
+
 function applySettings(s) {
   settings = s;
-  document.documentElement.style.setProperty('--bg-alpha', String(s.opacity / 100));
+  const root = document.documentElement;
+  root.dataset.theme = s.theme;
+  root.style.setProperty('--bg-alpha', String(s.opacity / 100));
+  root.style.setProperty('--font', FONT_FAMILIES[s.font]);
+  root.style.setProperty('--font-size', `${s.fontSize}px`);
+  window.dispatchEvent(new CustomEvent('topnote:settings', { detail: s }));
 }
 api.onSettingsChanged(applySettings);
 api.onClickThroughChanged((on) => document.body.classList.toggle('click-through', on));

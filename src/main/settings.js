@@ -55,4 +55,31 @@ function normalizeSettings(raw) {
 // settings.json은 JSON이기만 하면 읽고(개별 값은 normalizeSettings가 고침), 객체가 아니면 손상으로 본다.
 const isSettingsFile = (d) => d !== null && typeof d === 'object' && !Array.isArray(d);
 
-module.exports = { DEFAULTS, THEMES, FONTS, normalizeSettings, isSettingsFile };
+const PATCHABLE = ['opacity', 'theme', 'font', 'fontSize', 'acrylic', 'autoStart', 'shortcuts'];
+
+// 화면이 보낸 일부 변경(patch)을 검증해 새 설정을 만든다. 반환: { settings } 또는 { error }
+// 단축키는 일부만 보내도 되고, 형식 오류와 중복을 오류 코드로 구분해 돌려준다.
+function applyPatch(current, patch) {
+  if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return { error: 'INVALID_VALUE' };
+  const keys = Object.keys(patch);
+  if (keys.length === 0 || keys.some((k) => !PATCHABLE.includes(k))) return { error: 'INVALID_VALUE' };
+
+  let shortcuts = current.shortcuts;
+  if ('shortcuts' in patch) {
+    const p = patch.shortcuts;
+    if (!p || typeof p !== 'object' || Object.keys(p).some((a) => !(a in DEFAULT_SHORTCUTS))) return { error: 'INVALID_VALUE' };
+    for (const acc of Object.values(p)) {
+      const error = validateAccelerator(acc);
+      if (error) return { error };
+    }
+    shortcuts = { ...current.shortcuts };
+    for (const [action, acc] of Object.entries(p)) shortcuts[action] = canonical(acc);
+    if (findDuplicate(shortcuts)) return { error: 'SHORTCUT_DUPLICATE' };
+  }
+
+  const next = normalizeSettings({ ...current, ...patch, shortcuts });
+  if (keys.some((k) => k !== 'shortcuts' && next[k] !== patch[k])) return { error: 'INVALID_VALUE' };
+  return { settings: next };
+}
+
+module.exports = { DEFAULTS, THEMES, FONTS, normalizeSettings, isSettingsFile, applyPatch };

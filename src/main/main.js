@@ -1,12 +1,12 @@
 const { app, Menu, globalShortcut } = require('electron');
 const path = require('path');
-const { createWindow, showWindow, toggleWindow } = require('./window');
+const { createWindow, showWindow, toggleWindow, backgroundMaterial } = require('./window');
 const { createTray } = require('./tray');
 const { registerIpc } = require('./ipc');
 const { readJson, writeJsonAtomic } = require('./storage');
-const { normalizeSettings, isSettingsFile } = require('./settings');
+const { normalizeSettings, isSettingsFile, applyPatch } = require('./settings');
 const { emptyNotes, isValidNotes } = require('./notes');
-const { registerGlobal } = require('./shortcuts');
+const { registerGlobal, DEFAULT_SHORTCUTS } = require('./shortcuts');
 
 const FLUSH_TIMEOUT_MS = 2000;
 const BOUNDS_SAVE_DELAY_MS = 500;
@@ -50,10 +50,59 @@ if (!app.requestSingleInstanceLock()) {
 
   function changeOpacity(delta) {
     const opacity = Math.min(100, Math.max(20, ctx.settings.opacity + delta));
-    if (opacity === ctx.settings.opacity) return;
-    ctx.settings.opacity = opacity;
+    if (opacity !== ctx.settings.opacity) updateSettings({ opacity });
+  }
+
+  const shortcutHandlers = {
+    toggleVisible: () => toggleWindow(win),
+    toggleClickThrough: () => setClickThrough(!clickThrough),
+    opacityUp: () => changeOpacity(OPACITY_STEP),
+    opacityDown: () => changeOpacity(-OPACITY_STEP),
+  };
+  const registerShortcuts = (shortcuts) => registerGlobal(globalShortcut, shortcuts, shortcutHandlers);
+
+  // 포터블 exe는 임시 폴더에 풀려 실행되므로 원래 exe 경로(PORTABLE_EXECUTABLE_FILE)를 등록한다.
+  // 개발 실행(electron .)에서는 앱 폴더를 인자로 넘겨야 같은 앱이 뜬다.
+  function setAutoStart(on) {
+    app.setLoginItemSettings({
+      openAtLogin: on,
+      path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath,
+      args: app.isPackaged ? [] : [app.getAppPath()],
+    });
+  }
+
+  // 반환: { ok, settings, error }
+  function updateSettings(patch) {
+    const prev = ctx.settings;
+    const res = applyPatch(prev, patch);
+    if (res.error) return { ok: false, error: res.error, settings: prev };
+    const next = res.settings;
+
+    if (JSON.stringify(next.shortcuts) !== JSON.stringify(prev.shortcuts) && registerShortcuts(next.shortcuts).length) {
+      registerShortcuts(prev.shortcuts);
+      return { ok: false, error: 'SHORTCUT_IN_USE', settings: prev };
+    }
+    if (next.acrylic !== prev.acrylic) {
+      win.setBackgroundMaterial(backgroundMaterial(next.acrylic));
+      win.setBackgroundColor('#00000000'); // 실행 중 Acrylic을 끄면 창이 불투명해지는 것을 막는다.
+    }
+    if (next.autoStart !== prev.autoStart) setAutoStart(next.autoStart);
+
+    ctx.settings = next;
     ctx.saveSettings();
-    win.webContents.send('settings:changed', ctx.settings);
+    win.webContents.send('settings:changed', next);
+    return { ok: true, settings: next };
+  }
+
+  // 단축키 입력칸에서 키를 받는 동안 전역 단축키가 먼저 가로채지 않도록 잠시 해제한다.
+  function suspendShortcuts(on) {
+    if (on) globalShortcut.unregisterAll();
+    else registerShortcuts(ctx.settings.shortcuts);
+  }
+
+  function openSettings() {
+    showWindow(win);
+    win.webContents.send('settings:open');
   }
 
   const ctx = {
@@ -70,6 +119,9 @@ if (!app.requestSingleInstanceLock()) {
       writeJsonAtomic(settingsFile, ctx.settings);
     },
     requestQuit,
+    updateSettings,
+    suspendShortcuts,
+    resetShortcuts: () => updateSettings({ shortcuts: DEFAULT_SHORTCUTS }),
   };
 
   app.on('second-instance', () => win && showWindow(win));
@@ -84,16 +136,16 @@ if (!app.requestSingleInstanceLock()) {
     ctx.notes = notesRes.data ?? emptyNotes();
     if (settingsRes.recovered || notesRes.recovered) ctx.notices.push('저장 파일이 손상되어 데이터를 복구했습니다.');
 
-    win = createWindow({ bounds: ctx.settings.window, acrylic: ctx.settings.acrylic });
-    tray = createTray({ toggle: () => toggleWindow(win), toggleClickThrough: () => setClickThrough(!clickThrough), quit: requestQuit });
+    win = createWindow({ bounds: ctx.settings.window, material: backgroundMaterial(ctx.settings.acrylic) });
+    tray = createTray({
+      toggle: () => toggleWindow(win),
+      toggleClickThrough: shortcutHandlers.toggleClickThrough,
+      openSettings,
+      quit: requestQuit,
+    });
     registerIpc(ctx);
 
-    const failed = registerGlobal(globalShortcut, ctx.settings.shortcuts, {
-      toggleVisible: () => toggleWindow(win),
-      toggleClickThrough: () => setClickThrough(!clickThrough),
-      opacityUp: () => changeOpacity(OPACITY_STEP),
-      opacityDown: () => changeOpacity(-OPACITY_STEP),
-    });
+    const failed = registerShortcuts(ctx.settings.shortcuts);
     if (failed.length) ctx.notices.push(`다른 프로그램이 사용 중이라 등록하지 못한 단축키가 있습니다: ${failed.map((a) => ACTION_LABELS[a]).join(', ')}`);
 
     // Alt+F4 등으로 창이 닫히려 해도 저장 후 종료 흐름을 탄다.
