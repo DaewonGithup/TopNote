@@ -1,4 +1,4 @@
-const { app, Menu, globalShortcut } = require('electron');
+const { app, Menu, globalShortcut, nativeTheme } = require('electron');
 const path = require('path');
 const { createWindow, showWindow, toggleWindow, backgroundMaterial } = require('./window');
 const { createTray } = require('./tray');
@@ -17,6 +17,13 @@ const ACTION_LABELS = {
   opacityUp: '투명도 올리기',
   opacityDown: '투명도 내리기',
 };
+
+// 개발과 시험용: 실제 메모와 섞이지 않게 데이터 폴더를 바꾼다. 단일 실행 잠금도 이 폴더 기준이라 따로 뜬다.
+if (process.env.TOPNOTE_USER_DATA) app.setPath('userData', process.env.TOPNOTE_USER_DATA);
+
+// Acrylic 색조는 앱 CSS가 아니라 창의 밝기 모드를 따른다. 테마와 맞추지 않으면 Windows가 라이트 모드일 때
+// 다크 테마 메모 뒤에 밝은 회색 블러가 깔려 흰 글자가 묻힌다.
+const syncNativeTheme = (theme) => { nativeTheme.themeSource = theme === 'dark' ? 'dark' : 'light'; };
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
@@ -87,6 +94,7 @@ if (!app.requestSingleInstanceLock()) {
       win.setBackgroundColor('#00000000'); // 실행 중 Acrylic을 끄면 창이 불투명해지는 것을 막는다.
     }
     if (next.autoStart !== prev.autoStart) setAutoStart(next.autoStart);
+    if (next.theme !== prev.theme) syncNativeTheme(next.theme);
 
     ctx.settings = next;
     ctx.saveSettings();
@@ -135,6 +143,7 @@ if (!app.requestSingleInstanceLock()) {
     ctx.settings = normalizeSettings(settingsRes.data);
     ctx.notes = notesRes.data ?? emptyNotes();
     if (settingsRes.recovered || notesRes.recovered) ctx.notices.push('저장 파일이 손상되어 데이터를 복구했습니다.');
+    syncNativeTheme(ctx.settings.theme);
 
     win = createWindow({ bounds: ctx.settings.window, material: backgroundMaterial(ctx.settings.acrylic) });
     tray = createTray({
