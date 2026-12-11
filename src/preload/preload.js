@@ -4,8 +4,13 @@ contextBridge.exposeInMainWorld('topnote', {
   loadNotes: () => ipcRenderer.invoke('notes:load'),
   saveNotes: (data) => ipcRenderer.invoke('notes:save', data),
   getSettings: () => ipcRenderer.invoke('settings:get'),
+  updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
+  resetShortcuts: () => ipcRenderer.invoke('shortcuts:reset'),
+  suspendShortcuts: (on) => ipcRenderer.send('shortcuts:suspend', on),
+  getCredits: () => ipcRenderer.invoke('credits:get'),
   onSettingsChanged: (cb) => ipcRenderer.on('settings:changed', (_e, settings) => cb(settings)),
   onClickThroughChanged: (cb) => ipcRenderer.on('clickthrough:changed', (_e, on) => cb(on)),
+  onOpenSettings: (cb) => ipcRenderer.on('settings:open', () => cb()),
   hideWindow: () => ipcRenderer.send('window:hide'),
   quitApp: () => ipcRenderer.send('app:quit'),
   // 종료 직전 메인이 보낸다. cb(저장)가 끝나면 메인에 알린다.

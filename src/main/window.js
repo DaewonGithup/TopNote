@@ -1,4 +1,5 @@
-const { BrowserWindow, screen } = require('electron');
+const { BrowserWindow, screen, shell } = require('electron');
+const os = require('os');
 const path = require('path');
 
 const RAISE_INTERVAL_MS = 1000;
@@ -10,7 +11,11 @@ function isOnScreen(b) {
     b.x < a.x + a.width && b.x + b.width > a.x && b.y < a.y + a.height && b.y + b.height > a.y);
 }
 
-function createWindow({ bounds, acrylic }) {
+// Acrylic은 Windows 11 22H2(빌드 22621)부터 지원한다. 그 전에는 단색 반투명 배경만 쓴다.
+const ACRYLIC_SUPPORTED = Number(os.release().split('.')[2]) >= 22621;
+const backgroundMaterial = (acrylic) => (acrylic && ACRYLIC_SUPPORTED ? 'acrylic' : 'none');
+
+function createWindow({ bounds, material }) {
   const placed = Number.isInteger(bounds.x) && Number.isInteger(bounds.y) && isOnScreen(bounds);
   const win = new BrowserWindow({
     width: bounds.width,
@@ -20,7 +25,7 @@ function createWindow({ bounds, acrylic }) {
     minHeight: MIN_SIZE.height,
     frame: false,
     transparent: true,
-    backgroundMaterial: acrylic ? 'acrylic' : 'none',
+    backgroundMaterial: material,
     skipTaskbar: true,
     alwaysOnTop: true,
     show: false,
@@ -43,8 +48,12 @@ function createWindow({ bounds, acrylic }) {
   const timer = setInterval(raise, RAISE_INTERVAL_MS);
   win.on('closed', () => clearInterval(timer));
 
+  // 앱 안에서는 어떤 페이지로도 이동하지 않는다. 출처 링크(https)만 기본 브라우저로 연다.
   win.webContents.on('will-navigate', (e) => e.preventDefault());
-  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//.test(url)) shell.openExternal(url);
+    return { action: 'deny' };
+  });
 
   win.once('ready-to-show', () => showWindow(win));
   win.loadFile(path.join(__dirname, '../renderer/index.html'));
@@ -62,4 +71,4 @@ function toggleWindow(win) {
   else showWindow(win);
 }
 
-module.exports = { createWindow, showWindow, toggleWindow };
+module.exports = { createWindow, showWindow, toggleWindow, backgroundMaterial };

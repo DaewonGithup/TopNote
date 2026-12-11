@@ -1,6 +1,33 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { DEFAULTS, normalizeSettings } = require('../src/main/settings');
+const { DEFAULTS, normalizeSettings, applyPatch } = require('../src/main/settings');
+
+test('applyPatch: 정상 변경은 반영하고 나머지 값은 유지한다', () => {
+  const cur = normalizeSettings({ window: { width: 300, height: 300, x: 1, y: 2 } });
+  const { settings } = applyPatch(cur, { opacity: 40, theme: 'pastel' });
+  assert.equal(settings.opacity, 40);
+  assert.equal(settings.theme, 'pastel');
+  assert.deepEqual(settings.window, cur.window);
+});
+
+test('applyPatch: 잘못된 값과 알 수 없는 키는 INVALID_VALUE', () => {
+  const cur = normalizeSettings({});
+  assert.deepEqual(applyPatch(cur, { opacity: 33 }), { error: 'INVALID_VALUE' });
+  assert.deepEqual(applyPatch(cur, { window: { width: 999, height: 999 } }), { error: 'INVALID_VALUE' });
+  assert.deepEqual(applyPatch(cur, {}), { error: 'INVALID_VALUE' });
+  assert.deepEqual(applyPatch(cur, null), { error: 'INVALID_VALUE' });
+  assert.deepEqual(applyPatch(cur, { shortcuts: { unknown: 'Control+K' } }), { error: 'INVALID_VALUE' });
+});
+
+test('applyPatch: 단축키 일부 변경, 오류 코드 구분, 수정자 순서 정리', () => {
+  const cur = normalizeSettings({});
+  const { settings } = applyPatch(cur, { shortcuts: { newNote: 'Shift+Control+M' } });
+  assert.equal(settings.shortcuts.newNote, 'Control+Shift+M');
+  assert.equal(settings.shortcuts.toggleVisible, 'Control+Alt+N');
+  assert.deepEqual(applyPatch(cur, { shortcuts: { newNote: 'M' } }), { error: 'SHORTCUT_NO_MODIFIER' });
+  assert.deepEqual(applyPatch(cur, { shortcuts: { newNote: 'Shift+M' } }), { error: 'SHORTCUT_SHIFT_ONLY' });
+  assert.deepEqual(applyPatch(cur, { shortcuts: { newNote: 'Alt+Control+T' } }), { error: 'SHORTCUT_DUPLICATE' });
+});
 const { emptyNotes, isValidNotes } = require('../src/main/notes');
 
 test('빈 값이나 객체가 아닌 값은 전부 기본값', () => {
