@@ -12,7 +12,7 @@ function tryRead(file, isValid) {
     throw err;
   }
   try {
-    const data = JSON.parse(text);
+    const data = JSON.parse(text.replace(/^\uFEFF/, '')); // 다른 편집기가 붙인 UTF-8 BOM은 손상이 아니다.
     return isValid(data) ? { status: 'ok', data } : { status: 'corrupt' };
   } catch {
     return { status: 'corrupt' };

@@ -8,8 +8,11 @@
 </head>
 <body>
   <header id="bar">
-    <div id="tabs"></div>
+    <div id="tabs" role="tablist" aria-label="메모 목록"></div>
     <div id="buttons">
+      <button id="btn-new" type="button" title="새 메모" aria-label="새 메모">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>
+      </button>
       <button id="btn-hide" type="button" title="숨기기" aria-label="숨기기">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg>
       </button>
@@ -19,6 +22,17 @@
     </div>
   </header>
   <textarea id="editor" spellcheck="false" aria-label="메모 내용"></textarea>
+
+  <div id="menu" role="menu" hidden>
+    <div id="menu-colors" aria-label="탭 색상"></div>
+    <button id="menu-delete" type="button" role="menuitem">삭제</button>
+  </div>
+
+  <div id="toast" role="status" hidden>
+    <span id="toast-text"></span>
+    <button id="toast-action" type="button" hidden></button>
+  </div>
+
   <script src="app.js"></script>
 </body>
 </html>
