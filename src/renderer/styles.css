@@ -1,6 +1,25 @@
+/* 흐림(dimmed): 마우스가 밖에 있고 포커스도 없을 때. 메인 프로세스가 클래스를 켜고 끈다.
+   배경은 항상 알파(--bg-alpha)로 흐린다. 글씨 선명하게를 끄면(fade-text) 내용 요소도 같은 비율로 흐린다.
+   body에 opacity를 주지 않는 이유: html 배경이 투명이면 body 배경이 캔버스로 옮겨 그려져 opacity가 배경에 적용되지 않는다. */
+:root {
+  --opacity: 0.9;
+  --bg-alpha: 1;
+}
+
+:root.dimmed {
+  --bg-alpha: var(--opacity);
+}
+
+body > * {
+  transition: opacity 0.15s;
+}
+
+:root.dimmed.fade-text body > * {
+  opacity: var(--opacity);
+}
+
 :root {
   --bg: 32 32 36;
-  --bg-alpha: 0.9;
   --fg: #e8e8ea;
   --muted: rgb(255 255 255 / 0.08);
   --active: rgb(255 255 255 / 0.16);
@@ -44,6 +63,7 @@ body {
   color: var(--fg);
   font-family: var(--font);
   user-select: none;
+  transition: background-color 0.15s;
 }
 
 body.click-through {

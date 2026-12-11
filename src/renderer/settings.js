@@ -49,6 +49,7 @@ panel.addEventListener('keydown', (e) => {
 function syncControls(s) {
   $('set-opacity').value = s.opacity;
   $('out-opacity').textContent = `${s.opacity}%`;
+  $('set-sharpText').checked = s.sharpText;
   $('set-theme').value = s.theme;
   $('set-font').value = s.font;
   $('set-fontSize').value = s.fontSize;
@@ -73,6 +74,7 @@ bind('opacity', 'input', (el) => Number(el.value));
 bind('fontSize', 'input', (el) => Number(el.value));
 bind('theme', 'change', (el) => el.value);
 bind('font', 'change', (el) => el.value);
+bind('sharpText', 'change', (el) => el.checked);
 bind('acrylic', 'change', (el) => el.checked);
 bind('autoStart', 'change', (el) => el.checked);
 
