@@ -10,9 +10,25 @@
   "scripts": {
     "start": "electron .",
     "test": "node --test",
-    "icons": "electron scripts/make-icons.js"
+    "icons": "electron scripts/make-icons.js",
+    "dist": "electron-builder --win portable"
   },
   "devDependencies": {
-    "electron": "45.7.0"
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.daewongithup.topnote",
+    "files": [
+      "src/**/*",
+      "assets/tray.png",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/icon.png"
+    },
+    "portable": {
+      "artifactName": "TopNote-${version}.exe"
+    }
   }
 }

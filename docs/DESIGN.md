@@ -344,7 +344,7 @@ MIT. 저장소 루트의 `LICENSE` 파일.
 
 - 버튼 아이콘과 앱 아이콘은 직접 그린 SVG입니다.
 - 글꼴은 Windows에 설치된 것을 이름으로만 지정하므로 재배포하지 않습니다.
-- Electron이 함께 배포하는 `LICENSE.electron.txt`, `LICENSES.chromium.html`이 exe에 포함되는지 빌드 후 확인합니다.
+- Electron이 함께 배포하는 `LICENSE.electron.txt`, `LICENSES.chromium.html`은 `win-unpacked`에 들어가고, 포터블 exe는 이 폴더를 그대로 묶습니다(v0.1.0 빌드에서 확인).
 
 ### 11.4 출처 표기
 - `src/renderer/credits.json`이 유일한 원본입니다.
@@ -374,7 +374,7 @@ MIT. 저장소 루트의 `LICENSE` 파일.
 - 마우스가 올라오면 선명, 벗어나면 흐리게.
 
 ## 14. 확인하지 않은 위험
-- 투명 프레임리스 창과 `backgroundMaterial: 'acrylic'`을 함께 쓸 때 크기 조절이 버벅이거나 배경이 제대로 그려지지 않을 수 있습니다. 문제가 있으면 Acrylic 기본값을 꺼짐으로 바꿉니다.
-- `screen-saver` 레벨이 최신 Windows 11의 전체화면 동영상 위에서 실제로 보이는지 확인하지 않았습니다.
+- 투명 프레임리스 창과 Acrylic 조합에서 가장자리 크기 조절은 동작했습니다(v0.1.0 시험). 끌 때 버벅임은 사람 눈으로 확인하지 않았습니다.
+- 전체화면 Electron 창이 포커스를 가진 상태에서 메모가 위에 보이는 것은 확인했습니다. 실제 브라우저 F11과 전체화면 동영상 위는 확인하지 않았습니다.
 - 1초 주기 최상위 재요청이 다른 TopMost 창(작업 관리자 등)과 서로 위로 올라오려고 번갈아 깜빡일 수 있습니다. 문제가 있으면 주기를 늘리거나 `blur` 시점에만 재요청합니다.
 - 포터블 exe의 자동 시작 경로(`PORTABLE_EXECUTABLE_FILE`)는 exe 파일을 옮기면 끊깁니다. 설정 패널에서 다시 켜면 새 경로로 등록됩니다.
