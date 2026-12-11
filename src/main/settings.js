@@ -8,6 +8,7 @@ const DEFAULTS = Object.freeze({
   version: 1,
   window: { width: 320, height: 400 },
   opacity: 90,
+  sharpText: true, // 흐려질 때 글자는 그대로 두고 배경만 흐린다.
   theme: 'dark',
   font: 'malgun',
   fontSize: 14,
@@ -43,6 +44,7 @@ function normalizeSettings(raw) {
     version: 1,
     window: validWindow(r.window) ?? { ...DEFAULTS.window },
     opacity: pick(isInt(r.opacity) && r.opacity >= 20 && r.opacity <= 100 && r.opacity % 5 === 0, 'opacity'),
+    sharpText: pick(typeof r.sharpText === 'boolean', 'sharpText'),
     theme: pick(THEMES.includes(r.theme), 'theme'),
     font: pick(FONTS.includes(r.font), 'font'),
     fontSize: pick(isInt(r.fontSize) && r.fontSize >= 10 && r.fontSize <= 28, 'fontSize'),
@@ -55,7 +57,7 @@ function normalizeSettings(raw) {
 // settings.json은 JSON이기만 하면 읽고(개별 값은 normalizeSettings가 고침), 객체가 아니면 손상으로 본다.
 const isSettingsFile = (d) => d !== null && typeof d === 'object' && !Array.isArray(d);
 
-const PATCHABLE = ['opacity', 'theme', 'font', 'fontSize', 'acrylic', 'autoStart', 'shortcuts'];
+const PATCHABLE = ['opacity', 'sharpText', 'theme', 'font', 'fontSize', 'acrylic', 'autoStart', 'shortcuts'];
 
 // 화면이 보낸 일부 변경(patch)을 검증해 새 설정을 만든다. 반환: { settings } 또는 { error }
 // 단축키는 일부만 보내도 되고, 형식 오류와 중복을 오류 코드로 구분해 돌려준다.

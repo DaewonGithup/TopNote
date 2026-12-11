@@ -64,6 +64,14 @@ test('단축키가 하나라도 잘못되거나 중복이면 단축키 전체가
   assert.deepEqual(normalizeSettings({ shortcuts: { ...ok, newNote: 'Alt+Control+N' } }).shortcuts, DEFAULTS.shortcuts);
 });
 
+test('글씨 선명하게(sharpText)는 기본 켜짐이고 불리언만 허용', () => {
+  assert.equal(normalizeSettings({}).sharpText, true);
+  assert.equal(normalizeSettings({ sharpText: false }).sharpText, false);
+  assert.equal(normalizeSettings({ sharpText: 'no' }).sharpText, true);
+  assert.equal(applyPatch(normalizeSettings({}), { sharpText: false }).settings.sharpText, false);
+  assert.deepEqual(applyPatch(normalizeSettings({}), { sharpText: 0 }), { error: 'INVALID_VALUE' });
+});
+
 test('알 수 없는 키는 버린다', () => {
   assert.equal('evil' in normalizeSettings({ evil: 1 }), false);
 });

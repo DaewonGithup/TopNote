@@ -246,13 +246,15 @@ function applySettings(s) {
   settings = s;
   const root = document.documentElement;
   root.dataset.theme = s.theme;
-  root.style.setProperty('--bg-alpha', String(s.opacity / 100));
+  root.style.setProperty('--opacity', String(s.opacity / 100));
+  root.classList.toggle('fade-text', !s.sharpText);
   root.style.setProperty('--font', FONT_FAMILIES[s.font]);
   root.style.setProperty('--font-size', `${s.fontSize}px`);
   window.dispatchEvent(new CustomEvent('topnote:settings', { detail: s }));
 }
 api.onSettingsChanged(applySettings);
 api.onClickThroughChanged((on) => document.body.classList.toggle('click-through', on));
+api.onDimmedChanged((on) => document.documentElement.classList.toggle('dimmed', on));
 
 $('btn-new').addEventListener('click', newNote);
 $('btn-hide').addEventListener('click', () => api.hideWindow());

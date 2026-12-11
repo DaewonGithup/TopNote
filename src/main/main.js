@@ -1,4 +1,4 @@
-const { app, Menu, globalShortcut, nativeTheme } = require('electron');
+const { app, Menu, globalShortcut, nativeTheme, screen } = require('electron');
 const path = require('path');
 const { createWindow, showWindow, toggleWindow, backgroundMaterial } = require('./window');
 const { createTray } = require('./tray');
@@ -11,6 +11,8 @@ const { registerGlobal, DEFAULT_SHORTCUTS } = require('./shortcuts');
 const FLUSH_TIMEOUT_MS = 2000;
 const BOUNDS_SAVE_DELAY_MS = 500;
 const OPACITY_STEP = 5;
+const HOVER_POLL_MS = 150;
+const PREVIEW_MS = 1500;
 const ACTION_LABELS = {
   toggleVisible: '표시/숨김',
   toggleClickThrough: '클릭 통과',
@@ -53,6 +55,39 @@ if (!app.requestSingleInstanceLock()) {
     win.setIgnoreMouseEvents(on);
     tray.update({ clickThrough });
     win.webContents.send('clickthrough:changed', on);
+    updateDim();
+  }
+
+  // 마우스가 올라가 있거나 포커스가 있으면 불투명, 아니면 설정한 불투명도로 흐리게 보인다.
+  // 클릭 통과 중에는 항상 흐리게 둔다. 불투명도를 바꾼 직후 PREVIEW_MS 동안은 결과를 보여 주려고 흐리게 둔다.
+  // 마우스 위치는 이벤트 대신 주기적으로 확인한다. 제목 바(drag 영역)에서는 화면 쪽 마우스 이벤트가 오지 않기 때문이다.
+  let hovered = false;
+  let focused = false;
+  let previewTimer = null;
+  let dimmed = null;
+  function updateDim() {
+    const next = clickThrough || previewTimer !== null || !(hovered || focused);
+    if (next === dimmed) return;
+    dimmed = next;
+    win.webContents.send('window:dimmed', next);
+  }
+  function preview() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(() => { previewTimer = null; updateDim(); }, PREVIEW_MS);
+    updateDim();
+  }
+  function watchDim() {
+    win.on('focus', () => { focused = true; updateDim(); });
+    win.on('blur', () => { focused = false; updateDim(); });
+    win.webContents.on('did-finish-load', () => { dimmed = null; updateDim(); }); // 새로 그린 화면에 현재 상태를 다시 보낸다.
+    const timer = setInterval(() => {
+      if (!win.isVisible()) return;
+      const p = screen.getCursorScreenPoint();
+      const b = win.getBounds();
+      hovered = p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height;
+      updateDim();
+    }, HOVER_POLL_MS);
+    win.on('closed', () => clearInterval(timer));
   }
 
   function changeOpacity(delta) {
@@ -95,6 +130,7 @@ if (!app.requestSingleInstanceLock()) {
     }
     if (next.autoStart !== prev.autoStart) setAutoStart(next.autoStart);
     if (next.theme !== prev.theme) syncNativeTheme(next.theme);
+    if (next.opacity !== prev.opacity || next.sharpText !== prev.sharpText) preview();
 
     ctx.settings = next;
     ctx.saveSettings();
@@ -153,6 +189,7 @@ if (!app.requestSingleInstanceLock()) {
       quit: requestQuit,
     });
     registerIpc(ctx);
+    watchDim();
 
     const failed = registerShortcuts(ctx.settings.shortcuts);
     if (failed.length) ctx.notices.push(`다른 프로그램이 사용 중이라 등록하지 못한 단축키가 있습니다: ${failed.map((a) => ACTION_LABELS[a]).join(', ')}`);

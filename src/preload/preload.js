@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('topnote', {
   getCredits: () => ipcRenderer.invoke('credits:get'),
   onSettingsChanged: (cb) => ipcRenderer.on('settings:changed', (_e, settings) => cb(settings)),
   onClickThroughChanged: (cb) => ipcRenderer.on('clickthrough:changed', (_e, on) => cb(on)),
+  onDimmedChanged: (cb) => ipcRenderer.on('window:dimmed', (_e, on) => cb(on)),
   onOpenSettings: (cb) => ipcRenderer.on('settings:open', () => cb()),
   hideWindow: () => ipcRenderer.send('window:hide'),
   quitApp: () => ipcRenderer.send('app:quit'),

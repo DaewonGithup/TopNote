@@ -30,9 +30,14 @@
     <h2>설정</h2>
 
     <label class="row" for="set-opacity">
-      <span>배경 불투명도 <output id="out-opacity"></output></span>
+      <span>불투명도 <output id="out-opacity"></output></span>
       <input id="set-opacity" type="range" min="20" max="100" step="5">
     </label>
+    <label class="row check" for="set-sharpText">
+      <input id="set-sharpText" type="checkbox">
+      <span>글씨는 선명하게</span>
+    </label>
+    <p class="hint">마우스를 올리거나 클릭하면 불투명하게 보이고, 메모 밖을 클릭하면 다시 흐려집니다. 클릭 통과 중에는 항상 흐립니다.</p>
     <label class="row" for="set-theme">
       <span>테마</span>
       <select id="set-theme">
