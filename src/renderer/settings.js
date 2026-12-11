@@ -79,6 +79,8 @@ for (const action of SHORTCUT_ACTIONS) {
   const name = document.createElement('span');
   name.id = `sc-label-${action}`;
   name.dataset.i18n = `shortcut.${action}`;
+  // 이 스크립트가 실행되기 전에 설정 응답이 먼저 와서 setLanguage가 끝났을 수 있으므로 글자를 직접 넣는다.
+  name.textContent = t(name.dataset.i18n);
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'capture';
