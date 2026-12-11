@@ -1,7 +1,7 @@
 {
   "name": "topnote",
   "productName": "TopNote",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Always-on-top memo app for Windows",
   "main": "src/main/main.js",
   "author": "DaewonGithup",
