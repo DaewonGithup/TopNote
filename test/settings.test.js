@@ -33,6 +33,7 @@ test('단축키가 하나라도 잘못되거나 중복이면 단축키 전체가
   const ok = { ...DEFAULTS.shortcuts, newNote: 'Control+Shift+M' };
   assert.deepEqual(normalizeSettings({ shortcuts: ok }).shortcuts, ok);
   assert.deepEqual(normalizeSettings({ shortcuts: { ...ok, newNote: 'M' } }).shortcuts, DEFAULTS.shortcuts);
+  assert.equal(normalizeSettings({ shortcuts: { ...ok, newNote: 'Shift+Control+M' } }).shortcuts.newNote, 'Control+Shift+M');
   assert.deepEqual(normalizeSettings({ shortcuts: { ...ok, newNote: 'Alt+Control+N' } }).shortcuts, DEFAULTS.shortcuts);
 });
 

@@ -41,6 +41,12 @@ test('본 파일이 깨지면 .bak으로 복구하고 깨진 파일을 보관한
   assert.equal(fs.existsSync(file), false);
 });
 
+test('UTF-8 BOM이 붙은 파일도 정상으로 읽는다', () => {
+  const { file } = tmpFile();
+  fs.writeFileSync(file, '\uFEFF{"x": 1}');
+  assert.deepEqual(readJson(file), { data: { x: 1 }, recovered: false });
+});
+
 test('형식 검사에 실패해도 손상으로 본다', () => {
   const { file } = tmpFile();
   writeJsonAtomic(file, { x: 1 });

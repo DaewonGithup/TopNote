@@ -1,5 +1,5 @@
 // 설정 기본값과 값 검증. Electron에 의존하지 않는다.
-const { DEFAULT_SHORTCUTS, validateAccelerator, findDuplicate } = require('./shortcuts');
+const { DEFAULT_SHORTCUTS, validateAccelerator, canonical, findDuplicate } = require('./shortcuts');
 
 const THEMES = ['dark', 'light', 'pastel'];
 const FONTS = ['malgun', 'gulimche', 'consolas'];
@@ -30,7 +30,7 @@ function validShortcuts(s) {
   const out = {};
   for (const action of Object.keys(DEFAULT_SHORTCUTS)) {
     if (validateAccelerator(s[action]) !== null) return null;
-    out[action] = s[action];
+    out[action] = canonical(s[action]); // 화면에서 키 입력과 문자열 비교로 맞춰 보기 위해 수정자 순서를 고정한다.
   }
   return findDuplicate(out) ? null : out;
 }
