@@ -5,33 +5,9 @@
 
 > **English**: TopNote is an always-on-top note app for Windows. It stays above full-screen browsers, folders and other apps until you hide it with `-` or a shortcut. The app supports Korean and English (Settings → Language). Download the portable exe from [Releases](https://github.com/DaewonGithup/TopNote/releases).
 
-## 기능
+## 사용법
 
-- 항상 맨 위: 다른 창을 클릭해도 메모가 위에 남습니다.
-- 숨기기와 복구: `-` 버튼으로 완전히 숨기고, 단축키나 트레이 아이콘으로 다시 불러옵니다.
-- 클릭 통과: 켜면 메모 위를 클릭해도 뒤의 창이 클릭됩니다. 앱을 다시 시작하면 항상 꺼져 있습니다.
-- 불투명도(10~100%): 메모 밖을 클릭하면 흐려지고, 메모를 클릭하면 불투명해집니다. "글씨는 선명하게"를 끄면 글자도 함께 흐려집니다.
-- 여러 메모: 탭으로 전환하고, 메모 목록에서 모든 메모를 봅니다. 탭을 닫아도 메모는 목록에 남고, 목록에서 지워야 완전히 삭제됩니다(5초 안에 되돌리기 가능).
-- 제목: 새 메모를 만들면 바로 제목을 입력합니다. 탭이나 목록을 오른쪽 클릭해 이름과 색상을 바꿉니다.
-- 자동 저장: 입력이 멈추고 0.5초 뒤 저장하고, 직전 저장본을 백업합니다.
-- 테마(다크, 라이트, 파스텔), 글꼴, 글자 크기, 로그인 시 자동 시작, 한국어와 영어.
-
-## 단축키
-
-모두 설정(톱니 버튼)에서 바꿀 수 있습니다.
-
-| 동작 | 기본값 | 동작 범위 |
-|---|---|---|
-| 표시/숨김 | `Ctrl+Alt+N` | 어디서나 |
-| 클릭 통과 켜기/끄기 | `Ctrl+Alt+T` | 어디서나 |
-| 불투명도 올리기 | `Ctrl+Alt+↑` | 어디서나 |
-| 불투명도 내리기 | `Ctrl+Alt+↓` | 어디서나 |
-| 새 메모 | `Ctrl+N` | 메모 창 안에서만 |
-
-## 설치와 실행
-
-[Releases](https://github.com/DaewonGithup/TopNote/releases)에서 `TopNote-<버전>.exe`를 받아 실행합니다. 설치 과정이 없는 포터블 실행 파일입니다.
-코드 서명을 하지 않아서 처음 실행할 때 Windows SmartScreen 경고가 나올 수 있습니다. "추가 정보 → 실행"을 누르면 됩니다.
+**설치, 단축키, 자주 묻는 질문은 [daewongithup.github.io/topnote/guide](https://daewongithup.github.io/topnote/guide/)에 있습니다.** 실행 파일은 [Releases](https://github.com/DaewonGithup/TopNote/releases/latest)에서 받습니다. 설치 과정이 없는 포터블 exe입니다.
 
 메모와 설정은 `%APPDATA%\TopNote\`의 `notes.json`, `settings.json`에 저장됩니다.
 
