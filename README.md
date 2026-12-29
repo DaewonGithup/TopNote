@@ -11,6 +11,12 @@
 
 메모와 설정은 `%APPDATA%\TopNote\`의 `notes.json`, `settings.json`에 저장됩니다.
 
+## 문의
+
+버그나 건의는 [Issues](https://github.com/DaewonGithup/TopNote/issues)에 남겨 주세요. 누구나 볼 수 있는 게시판이니 메모 내용이나 개인정보는 적지 말아 주세요.
+
+> **English**: Please report bugs and ideas in [Issues](https://github.com/DaewonGithup/TopNote/issues). Issues are public, so leave out personal information.
+
 ## 개발
 
 Node.js(LTS)가 필요합니다.
