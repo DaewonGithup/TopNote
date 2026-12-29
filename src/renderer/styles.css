@@ -359,18 +359,42 @@ body:hover #buttons button,
   stroke-linecap: round;
 }
 
+#editor,
+#mirror {
+  padding: 4px 10px 10px;
+  font-family: var(--font);
+  font-size: var(--font-size);
+  line-height: 1.5;
+}
+
+/* 이미지 표시의 위치를 찾는 용도로만 쓴다(images.js). */
+#mirror {
+  position: fixed;
+  z-index: -1;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  color: transparent;
+}
+
+/* div는 글 맨 끝의 줄바꿈을 그리지 않아 textarea보다 한 줄 짧다. 맨 아래로 스크롤해도 어긋나지 않게 맞춘다. */
+#mirror::after {
+  content: '\a';
+}
+
+#editor.on-image {
+  cursor: pointer;
+}
+
 #editor {
   flex: 1;
   margin: 0;
-  padding: 4px 10px 10px;
   border: 0;
   outline: none;
   resize: none;
   background: transparent;
   color: var(--fg);
-  font-family: var(--font);
-  font-size: var(--font-size);
-  line-height: 1.5;
   user-select: text;
 }
 

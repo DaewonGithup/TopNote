@@ -392,7 +392,7 @@ api.onDimmedChanged((on) => document.documentElement.classList.toggle('dimmed', 
 $('btn-new').addEventListener('click', newNote);
 $('btn-hide').addEventListener('click', () => api.hideWindow());
 $('btn-quit').addEventListener('click', () => api.quitApp());
-api.onFlushRequest(flush);
+api.onFlushRequest(async () => { await imageSaving; await flush(); });
 
 // ---------- 시작 ----------
 (async () => {

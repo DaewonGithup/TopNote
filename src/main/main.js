@@ -1,6 +1,6 @@
 const { app, Menu, globalShortcut } = require('electron');
 const path = require('path');
-const { createWindow, showWindow, toggleWindow } = require('./window');
+const { createWindow, showWindow, toggleWindow, previewImage } = require('./window');
 const { createTray } = require('./tray');
 const { registerIpc } = require('./ipc');
 const { readJson, writeJsonAtomic } = require('./storage');
@@ -43,6 +43,7 @@ if (!app.requestSingleInstanceLock()) {
   function setClickThrough(on) {
     clickThrough = on;
     win.setIgnoreMouseEvents(on);
+    previewImage(win, null); // 마우스가 벗어난 것을 화면이 모를 수 있다.
     tray.update({ clickThrough });
     updateDim();
   }
@@ -129,6 +130,7 @@ if (!app.requestSingleInstanceLock()) {
     settings: null,
     notices: [], // 시작 후 화면에 한 번 띄울 안내
     onFlushed: null,
+    imagesDir: path.join(dataDir, 'images'),
     get win() { return win; },
     saveNotes(data) {
       ctx.notes = data;

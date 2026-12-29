@@ -3,6 +3,10 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('topnote', {
   loadNotes: () => ipcRenderer.invoke('notes:load'),
   saveNotes: (data) => ipcRenderer.invoke('notes:save', data),
+  saveImage: (id, bytes) => ipcRenderer.invoke('image:save', id, bytes),
+  imagesToHtml: (text) => ipcRenderer.sendSync('image:html', text),
+  previewImage: (id) => ipcRenderer.send('image:preview', id),
+  openImage: (id) => ipcRenderer.invoke('image:open', id),
   getSettings: () => ipcRenderer.invoke('settings:get'),
   updateSettings: (patch) => ipcRenderer.invoke('settings:update', patch),
   resetShortcuts: () => ipcRenderer.invoke('shortcuts:reset'),
